@@ -1,3 +1,0 @@
-DATABASE_URL=postgresql://neondb_owner:npg_YwWlJ4rS1bIe@ep-dry-wildflower-azq62jur-pooler.c-3.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require
-
-DATABASE_URL=postgresql://postgres:Manav9003@host.docker.internal:5432/smart_task_manager
