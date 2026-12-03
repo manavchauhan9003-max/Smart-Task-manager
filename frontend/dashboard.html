@@ -471,6 +471,119 @@
         </div>
     </div>
 
+        <!-- AI Task Breakdown Modal -->
+    <div
+        class="modal-backdrop"
+        id="ai-breakdown-modal"
+        aria-hidden="true"
+    >
+        <div
+            class="modal-box ai-breakdown-modal"
+            role="dialog"
+            aria-labelledby="ai-breakdown-title"
+        >
+
+            <div class="modal-header">
+
+                <div>
+                    <div class="ai-modal-label">
+                        ✨ TASKFLOW AI
+                    </div>
+
+                    <h3 id="ai-breakdown-title">
+                        Smart Task Breakdown
+                    </h3>
+                </div>
+
+                <button
+                    class="btn-icon"
+                    onclick="closeAIBreakdownModal()"
+                    aria-label="Close"
+                >
+                    &times;
+                </button>
+
+            </div>
+
+            <!-- Loading -->
+            <div
+                id="ai-breakdown-loading"
+                class="ai-breakdown-loading"
+            >
+                <div class="ai-spinner"></div>
+
+                <strong>Analyzing your task...</strong>
+
+                <p>
+                    TaskFlow AI is creating actionable steps.
+                </p>
+            </div>
+
+            <!-- AI Suggestions -->
+            <div
+                id="ai-breakdown-content"
+                class="ai-breakdown-content"
+                style="display: none;"
+            ></div>
+
+            <!-- Footer -->
+            <div
+                id="ai-breakdown-footer"
+                class="ai-breakdown-footer"
+                style="display: none;"
+            >
+
+                <div class="ai-selection-info">
+                    <span id="ai-selected-count">
+                        0 subtasks selected
+                    </span>
+
+                    <div class="ai-selection-actions">
+                        <button
+                            type="button"
+                            class="text-btn"
+                            onclick="selectAllAISubtasks()"
+                        >
+                            Select all
+                        </button>
+
+                        <button
+                            type="button"
+                            class="text-btn"
+                            onclick="clearAllAISubtasks()"
+                        >
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        onclick="closeAIBreakdownModal()"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="add-ai-tasks-btn"
+                        onclick="addSelectedAITasks()"
+                        disabled
+                    >
+                        Add Selected to Tasks
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
     <!-- Toast Notification Container -->
     <div id="toast-container" aria-live="polite"></div>
 

@@ -68,3 +68,30 @@ window.addEventListener("keydown", function (e) {
         closeAllModals();
     }
 });
+
+function openAIBreakdownModal() {
+
+    closeAllModals();
+
+    const modal =
+        document.getElementById("ai-breakdown-modal");
+
+    if (modal) {
+        modal.classList.add("show");
+        modal.setAttribute("aria-hidden", "false");
+    }
+}
+
+function closeAllModals() {
+
+    document
+        .querySelectorAll(".modal-backdrop")
+        .forEach(m => {
+            m.classList.remove("show");
+            m.setAttribute("aria-hidden", "true");
+        });
+
+    currentTaskToDelete = null;
+}
+
+

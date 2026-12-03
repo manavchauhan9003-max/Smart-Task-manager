@@ -4,6 +4,10 @@ let activeTabFilter = "all";
 let activePriorityFilter = "";
 let activeSortOption = "newest";
 
+let currentAIBreakdown = null;
+let selectedAISubtasks = new Set();
+let currentAIBreakdownResult = null;
+
 // Workspace Profile Display Initialization
 function initProfileDisplay() {
     const email = localStorage.getItem("user_email") || "user@taskflow.io";
@@ -161,12 +165,20 @@ function renderTaskListToContainer(tasks, container) {
                 </div>
             </div>
             <div class="task-actions">
+                <button
+    class="action-btn ai-task-btn"
+    onclick="generateTaskBreakdown(${t.id})"
+    title="Generate AI Breakdown"
+>
+    ✨
+</button>
                 <button class="action-btn" onclick="triggerEditTask(${t.id})" title="Edit Task">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 </button>
                 <button class="action-btn delete-btn" onclick="openDeleteConfirmModal(${t.id}, '${escapeTaskHtml(t.title)}')" title="Delete Task">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                 </button>
+                
             </div>
         `;
         container.appendChild(card);
@@ -307,3 +319,251 @@ document.getElementById("tasks-sort-select")?.addEventListener("change", functio
 
 // Initialize workspace on load
 loadTasks();
+
+async function generateTaskBreakdown(taskId) {
+    try {
+        const task = allTasks.find(t => t.id === taskId);
+
+        if (!task) {
+            showToast("Task not found", "error");
+            return;
+        }
+
+        currentAIBreakdown = task;
+        selectedAISubtasks.clear();
+
+        openAIBreakdownModal();
+
+        setAIBreakdownLoading(true);
+
+        const response = await authFetch(
+            `/ai/tasks/${taskId}/breakdown`,
+            {
+                method: "POST"
+            }
+        );
+
+        const { data } = await unwrapResponse(response);
+
+        if (!data || !Array.isArray(data.subtasks)) {
+            throw new Error("Invalid AI response");
+        }
+
+        renderAIBreakdown(data);
+
+    } catch (err) {
+
+        console.error("AI breakdown error:", err);
+
+        closeAIBreakdownModal();
+
+        showToast(
+            err.message || "Unable to generate AI breakdown",
+            "error"
+        );
+    }
+}
+
+function setAIBreakdownLoading(isLoading) {
+
+    const loading = document.getElementById("ai-breakdown-loading");
+    const content = document.getElementById("ai-breakdown-content");
+    const footer = document.getElementById("ai-breakdown-footer");
+
+    if (loading) {
+        loading.style.display = isLoading ? "flex" : "none";
+    }
+
+    if (content) {
+        content.style.display = isLoading ? "none" : "block";
+    }
+
+    if (footer) {
+        footer.style.display = isLoading ? "none" : "flex";
+    }
+}
+
+currentAIBreakdownResult = data;
+function renderAIBreakdown(data) {
+
+    const container = document.getElementById("ai-breakdown-content");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    if (!data.subtasks || data.subtasks.length === 0) {
+        container.innerHTML = `
+            <div class="ai-empty-state">
+                <p>No actionable subtasks were generated.</p>
+            </div>
+        `;
+
+        setAIBreakdownLoading(false);
+        return;
+    }
+
+    data.subtasks.forEach((subtask, index) => {
+
+        const item = document.createElement("label");
+
+        item.className = "ai-subtask-item";
+
+        item.innerHTML = `
+            <input
+                type="checkbox"
+                class="ai-subtask-checkbox"
+                data-index="${index}"
+            >
+
+            <span class="ai-subtask-checkmark"></span>
+
+            <span class="ai-subtask-title">
+                ${escapeTaskHtml(subtask)}
+            </span>
+        `;
+
+        const checkbox = item.querySelector("input");
+
+        checkbox.addEventListener("change", function () {
+
+            if (this.checked) {
+                selectedAISubtasks.add(index);
+            } else {
+                selectedAISubtasks.delete(index);
+            }
+
+            updateAISelectionCount();
+        });
+
+        container.appendChild(item);
+    });
+
+    setAIBreakdownLoading(false);
+
+    updateAISelectionCount();
+}
+
+function updateAISelectionCount() {
+
+    const count = selectedAISubtasks.size;
+
+    const countElement =
+        document.getElementById("ai-selected-count");
+
+    const addButton =
+        document.getElementById("add-ai-tasks-btn");
+
+    if (countElement) {
+        countElement.textContent =
+            `${count} ${count === 1 ? "subtask" : "subtasks"} selected`;
+    }
+
+    if (addButton) {
+        addButton.disabled = count === 0;
+    }
+}
+
+function selectAllAISubtasks() {
+
+    const checkboxes =
+        document.querySelectorAll(".ai-subtask-checkbox");
+
+    checkboxes.forEach((checkbox, index) => {
+        checkbox.checked = true;
+        selectedAISubtasks.add(index);
+    });
+
+    updateAISelectionCount();
+}
+
+function clearAllAISubtasks() {
+
+    const checkboxes =
+        document.querySelectorAll(".ai-subtask-checkbox");
+
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = false;
+    });
+
+    selectedAISubtasks.clear();
+
+    updateAISelectionCount();
+}
+
+async function addSelectedAITasks() {
+
+    if (!currentAIBreakdown) {
+        showToast("No task selected", "error");
+        return;
+    }
+
+    if (selectedAISubtasks.size === 0) {
+        showToast("Select at least one subtask", "error");
+        return;
+    }
+
+    const addButton =
+        document.getElementById("add-ai-tasks-btn");
+
+    try {
+
+        addButton.disabled = true;
+        addButton.textContent = "Adding...";
+
+        const subtasks =
+            currentAIBreakdownResult?.subtasks || [];
+
+        const selected =
+            Array.from(selectedAISubtasks)
+                .map(index => subtasks[index])
+                .filter(Boolean);
+
+        await Promise.all(
+            selected.map(subtask =>
+                createTaskFromAISuggestion(subtask)
+            )
+        );
+
+        closeAIBreakdownModal();
+
+        showToast(
+            `${selected.length} ${selected.length === 1 ? "task" : "tasks"} added successfully`,
+            "success"
+        );
+
+        await loadTasks();
+
+    } catch (err) {
+
+        console.error("Failed to add AI tasks:", err);
+
+        showToast(
+            err.message || "Failed to add AI tasks",
+            "error"
+        );
+
+    } finally {
+
+        addButton.disabled = false;
+        addButton.textContent = "Add Selected to Tasks";
+    }
+}
+
+
+async function createTaskFromAISuggestion(subtask) {
+
+    const response = await authFetch("/tasks", {
+
+        method: "POST",
+
+        body: JSON.stringify({
+            title: subtask,
+            description: `AI-generated subtask from "${currentAIBreakdown.title}"`,
+            priority: currentAIBreakdown.priority || "medium"
+        })
+
+    });
+
+    return await unwrapResponse(response);
+}
