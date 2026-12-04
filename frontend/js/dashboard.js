@@ -258,17 +258,35 @@ document.getElementById("task-form")?.addEventListener("submit", async function 
 });
 
 // Delete Task Confirmation Action Handler
+
 document.getElementById("confirm-delete-btn")?.addEventListener("click", async function () {
-    if (!currentTaskToDelete) return;
+    if (currentTaskToDelete == null) {
+        console.error("No task selected for deletion");
+        return;
+    }
+
+    const deleteBtn = this;
+    deleteBtn.disabled = true;
 
     try {
-        const response = await authFetch(`/tasks/${currentTaskToDelete}`, { method: "DELETE" });
+        const response = await authFetch(
+            `/tasks/${currentTaskToDelete}`,
+            { method: "DELETE" }
+        );
+
         await unwrapResponse(response);
+
         showToast("Task deleted successfully", "success");
+
         closeAllModals();
-        loadTasks();
+        await loadTasks();
+
     } catch (err) {
+        console.error("Delete task error:", err);
         showToast(err.message || "Failed to delete task", "error");
+
+    } finally {
+        deleteBtn.disabled = false;
     }
 });
 

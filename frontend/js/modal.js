@@ -36,18 +36,29 @@ function openEditTaskModal(task) {
     }
 }
 
+
 function openDeleteConfirmModal(taskId, taskTitle) {
-    currentTaskToDelete = taskId;
+    // First close existing modals
     closeAllModals();
 
+    // Then store the selected task ID
+    currentTaskToDelete = taskId;
+
     const titleEl = document.getElementById("delete-task-title");
-    if (titleEl) titleEl.textContent = taskTitle ? `"${taskTitle}"` : "this task";
+
+    if (titleEl) {
+        titleEl.textContent = taskTitle
+            ? `"${taskTitle}"`
+            : "this task";
+    }
 
     const modal = document.getElementById("delete-confirm-modal");
+
     if (modal) {
         modal.classList.add("show");
     }
 }
+
 
 function openAskAIAssistantModal() {
     closeAllModals();
