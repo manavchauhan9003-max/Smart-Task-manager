@@ -193,3 +193,34 @@ def _clean_list(items: List[str], limit: int) -> List[str]:
             seen.add(s.lower())
             out.append(s[:255])
     return out[:limit]
+
+
+# --------------------------------------------------------------------------
+# Phase 2: Task breakdown
+# --------------------------------------------------------------------------
+_BREAKDOWN_SYSTEM = (
+    "You are a productivity assistant inside a task manager. You break a task "
+    "into 3-7 clear, concrete, actionable subtasks, in the order they should be "
+    "done. Each subtask is a short imperative phrase (max ~12 words) that could "
+    "be a task title on its own. Only include work directly related to the given "
+    "task -- do not invent unrelated work. Write in the same language as the task."
+)
+
+
+def generate_task_breakdown(
+    title: str,
+    description: str | None = None,
+    priority: str | None = None,
+) -> schemas.TaskBreakdownResponse:
+    prompt = f"Task title: {title}"
+    if description:
+        prompt += f"\nTask description: {description}"
+    if priority:
+        prompt += f"\nPriority: {priority}"
+    prompt += "\n\nBreak this task down into actionable subtasks."
+
+    result = _structured_completion(_BREAKDOWN_SYSTEM, prompt, schemas.TaskBreakdownResponse)
+    subtasks = _clean_list(result.subtasks, limit=10)
+    if not subtasks:
+        raise AIProviderError("The AI couldn't produce subtasks for this task. Try adding a description.")
+    return schemas.TaskBreakdownResponse(subtasks=subtasks)

@@ -68,10 +68,6 @@ function openAskAIAssistantModal() {
     }
 }
 
-function closeAllModals() {
-    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("show"));
-    currentTaskToDelete = null;
-}
 
 // Global modal escape key handler
 window.addEventListener("keydown", function (e) {
@@ -80,18 +76,7 @@ window.addEventListener("keydown", function (e) {
     }
 });
 
-function openAIBreakdownModal() {
-
-    closeAllModals();
-
-    const modal =
-        document.getElementById("ai-breakdown-modal");
-
-    if (modal) {
-        modal.classList.add("show");
-        modal.setAttribute("aria-hidden", "false");
-    }
-}
+// openAIBreakdownModal / closeAIBreakdownModal live in js/ai.js
 
 function closeAllModals() {
 

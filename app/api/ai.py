@@ -1,6 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
-from app import schemas
+from app import schemas, models
+from app.database import get_db
+from app.core.security import get_current_user
+from app.crud import tasks as tasks_crud
 from app.services import ai_service
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -13,3 +17,18 @@ def ai_status():
         message="AI status retrieved",
         data=schemas.AIStatusResponse(**ai_service.get_status()),
     )
+
+
+@router.post(
+    "/tasks/{task_id}/breakdown",
+    response_model=schemas.APIResponse[schemas.TaskBreakdownResponse],
+)
+def breakdown_task(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    # Ownership-scoped lookup: users can only break down their own tasks.
+    task = tasks_crud.get_task_or_404(db, task_id=task_id, owner_id=current_user.id)
+    breakdown = ai_service.generate_task_breakdown(task.title, task.description, task.priority)
+    return schemas.APIResponse(message="Task breakdown generated", data=breakdown)
