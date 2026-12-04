@@ -72,7 +72,9 @@ def _get_client() -> OpenAI:
             api_key=settings.OPENAI_API_KEY.strip(),
             base_url=(settings.OPENAI_BASE_URL or None),
             timeout=settings.AI_TIMEOUT_SECONDS,
-            max_retries=1,
+            # No automatic retries: a slow model would otherwise make users
+            # wait 2x the timeout before seeing an error.
+            max_retries=0,
         )
     return _client
 
@@ -82,6 +84,15 @@ def get_status() -> dict:
         "enabled": settings.ai_enabled,
         "model": settings.AI_MODEL if settings.ai_enabled else None,
     }
+
+
+def _extra_params() -> dict:
+    """Optional provider params taken from settings."""
+    params = {}
+    effort = (settings.AI_REASONING_EFFORT or "").strip().lower()
+    if effort:
+        params["reasoning_effort"] = effort
+    return params
 
 
 def _translate_openai_error(exc: Exception) -> AIServiceError:
@@ -106,7 +117,10 @@ def _translate_openai_error(exc: Exception) -> AIServiceError:
             "or try again in a minute."
         )
     if isinstance(exc, openai.APITimeoutError):
-        return AIProviderError("The AI provider took too long to respond. Try again.")
+        return AIProviderError(
+            "The AI provider took too long to respond. Try again, or set "
+            "AI_REASONING_EFFORT=low (thinking models) / increase AI_TIMEOUT_SECONDS."
+        )
     if isinstance(exc, openai.APIConnectionError):
         return AIProviderError("Could not reach the AI provider. Try again.")
     return AIProviderError("The AI service is currently unavailable. Please try again.")
@@ -136,6 +150,7 @@ def _structured_completion(system: str, user: str, output_model: Type[M]) -> M:
             messages=messages,
             response_format=output_model,
             temperature=0.4,
+            **_extra_params(),
         )
         message = completion.choices[0].message
         if getattr(message, "refusal", None):
@@ -168,6 +183,7 @@ def _structured_completion(system: str, user: str, output_model: Type[M]) -> M:
             messages=fallback_messages,
             response_format={"type": "json_object"},
             temperature=0.4,
+            **_extra_params(),
         )
     except openai.OpenAIError as exc:
         raise _translate_openai_error(exc) from exc

@@ -163,3 +163,29 @@ def test_blank_task_title_is_422_not_500(client, auth_headers):
     # Regression: custom validator errors used to crash the 422 handler.
     r = client.post("/tasks", json={"title": "   "}, headers=auth_headers)
     assert r.status_code == 422
+
+
+# ---------------- Fix: slow thinking models ----------------
+def test_reasoning_effort_is_sent_when_configured(client, auth_headers, make_task, fake_ai, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "AI_REASONING_EFFORT", "Low")
+    fake_ai.completions = FakeCompletions(parsed=schemas.TaskBreakdownResponse(subtasks=["A", "B"]))
+    task = make_task()
+    client.post(f"/ai/tasks/{task['id']}/breakdown", headers=auth_headers)
+    assert fake_ai.completions.calls[0][1]["reasoning_effort"] == "low"
+
+
+def test_reasoning_effort_not_sent_by_default(client, auth_headers, make_task, fake_ai):
+    fake_ai.completions = FakeCompletions(parsed=schemas.TaskBreakdownResponse(subtasks=["A", "B"]))
+    task = make_task()
+    client.post(f"/ai/tasks/{task['id']}/breakdown", headers=auth_headers)
+    assert "reasoning_effort" not in fake_ai.completions.calls[0][1]
+
+
+def test_timeout_message_mentions_fix(client, auth_headers, make_task, fake_ai):
+    req = httpx.Request("POST", "https://x/v1/chat/completions")
+    fake_ai.completions = FakeCompletions(parse_exc=openai.APITimeoutError(request=req))
+    task = make_task()
+    r = client.post(f"/ai/tasks/{task['id']}/breakdown", headers=auth_headers)
+    assert r.status_code == 502
+    assert "AI_REASONING_EFFORT" in r.json()["message"]

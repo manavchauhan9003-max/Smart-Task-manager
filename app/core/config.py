@@ -23,7 +23,12 @@ class Settings(BaseSettings):
     # (e.g. Groq, OpenRouter, Together, a local Ollama server).
     # Leave unset to use api.openai.com.
     OPENAI_BASE_URL: Optional[str] = None
-    AI_TIMEOUT_SECONDS: float = 30.0
+    AI_TIMEOUT_SECONDS: float = 60.0
+    # Optional: "low" / "medium" / "high" (or "none" where supported).
+    # Thinking models such as Gemini 3 can be slow by default; "low" makes
+    # them answer much faster. Leave empty for models that don't support it
+    # (e.g. gpt-4o-mini).
+    AI_REASONING_EFFORT: Optional[str] = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
