@@ -96,6 +96,39 @@ smart_task_manager/
 
 ---
 
+## 🤖 AI Features (TaskFlow AI)
+
+AI is **optional** — the app runs fine without a key; the AI page shows whether AI is connected.
+
+| Phase | Feature | Endpoint |
+|---|---|---|
+| 1 | AI status + single AI service, clear error messages | `GET /ai/status` |
+| 2 | ✨ Break a task into subtasks, add selected ones as tasks | `POST /ai/tasks/{id}/breakdown` |
+| 3 | ⚡ Plan my day — ordered focus list from your open tasks | `POST /ai/plan` |
+| 4 | ✍️ Quick add — turn a sentence into a task draft | `POST /ai/tasks/parse` |
+
+### Setup
+1. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` (and optionally `AI_MODEL`).
+2. On Vercel/Render/etc. add the same variables in the project's **Environment Variables** and redeploy.
+3. Open the dashboard → **AI Assistant**. You should see "AI is connected".
+
+Any OpenAI-compatible provider works via `OPENAI_BASE_URL` (Groq, OpenRouter, Gemini, Ollama — see `.env.example`).
+
+### Error codes
+| HTTP | `error.code` | Meaning |
+|---|---|---|
+| 503 | `AI_NOT_CONFIGURED` | `OPENAI_API_KEY` missing on the server |
+| 429 | `AI_RATE_LIMITED` | Provider rate limit / no credits left |
+| 502 | `AI_PROVIDER_ERROR` | Wrong key, wrong model name, timeout, bad response |
+
+### Tests
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+pytest -q          # uses a fake AI client, no key needed
+```
+
+---
+
 ## 🚀 Getting Started
 
 ### **Prerequisites**
