@@ -4,14 +4,23 @@ from typing import Optional, Literal, Generic, TypeVar,List
 
 T = TypeVar("T")
 
+# ---------------------------------------------------------------------------
+# AI schemas
+# NOTE: models used as `response_format` for the LLM deliberately avoid
+# min/max constraints -- strict structured-output mode rejects some of them.
+# We clean/clamp the values in app/services/ai_service.py instead.
+# ---------------------------------------------------------------------------
+class AIStatusResponse(BaseModel):
+    enabled: bool
+    model: Optional[str] = None
+
+
 class TaskBreakdownResponse(BaseModel):
     subtasks: List[str] = Field(
         ...,
-        description="An ordered list of concrete, actionable subtasks",
-        min_length=1,
-        max_length=10,
+        description="An ordered list of 3-7 concrete, actionable subtasks",
     )
- 
+
 
 class APIResponse(BaseModel, Generic[T]):
     success: bool = True
