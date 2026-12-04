@@ -45,7 +45,7 @@ async function ensureAIEnabled() {
 // POST helper for AI endpoints with a client-side timeout.
 async function aiPost(path, body) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 60000);
+    const timer = setTimeout(() => controller.abort(), 120000);
     try {
         const response = await authFetch(path, {
             method: "POST",
