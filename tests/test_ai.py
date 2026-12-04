@@ -134,3 +134,32 @@ def test_plan_excludes_completed_tasks(client, auth_headers, make_task, fake_ai)
     client.post("/ai/plan", headers=auth_headers)
     sent = fake_ai.completions.calls[0][1]["messages"][1]["content"]
     assert "Still open" in sent and "Done already" not in sent
+
+
+# ---------------- Phase 4: quick add ----------------
+def test_parse_task(client, auth_headers, fake_ai):
+    fake_ai.completions = FakeCompletions(parsed=schemas.AITaskSuggestion(
+        title="  Send internship report  ", description="  To Prof. Sharma by Friday ", priority="high"))
+    r = client.post("/ai/tasks/parse", json={"text": "urgent send report to prof sharma by friday"},
+                    headers=auth_headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {
+        "title": "Send internship report", "description": "To Prof. Sharma by Friday", "priority": "high"}
+    # parse does NOT create a task
+    assert client.get("/tasks", headers=auth_headers).json()["data"] == []
+
+
+def test_parse_task_blank_text_is_422(client, auth_headers, fake_ai):
+    r = client.post("/ai/tasks/parse", json={"text": "   "}, headers=auth_headers)
+    assert r.status_code == 422
+    assert fake_ai.completions.calls == []
+
+
+def test_parse_requires_auth(client):
+    assert client.post("/ai/tasks/parse", json={"text": "x"}).status_code == 401
+
+
+def test_blank_task_title_is_422_not_500(client, auth_headers):
+    # Regression: custom validator errors used to crash the 422 handler.
+    r = client.post("/tasks", json={"title": "   "}, headers=auth_headers)
+    assert r.status_code == 422

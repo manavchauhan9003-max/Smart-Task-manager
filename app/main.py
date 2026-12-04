@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 import datetime
 from fastapi import FastAPI, Request
@@ -93,7 +94,10 @@ def handle_validation_error(request: Request, exc: RequestValidationError):
         content={
             "success": False,
             "message": message,
-            "error": {"code": "VALIDATION_ERROR", "fields": exc.errors()},
+            # default=str: pydantic puts raw exception objects (e.g. ValueError) in
+            # "ctx", which are not JSON serializable and used to turn every
+            # custom-validator 422 into a 500.
+            "error": {"code": "VALIDATION_ERROR", "fields": json.loads(json.dumps(exc.errors(), default=str))},
         },
     )
 

@@ -280,3 +280,25 @@ def generate_daily_plan(tasks: list) -> schemas.DailyPlanResponse:
         focus=focus[:7],
         tips=_clean_list(result.tips, limit=3),
     )
+
+
+# --------------------------------------------------------------------------
+# Phase 4: Natural-language quick add
+# --------------------------------------------------------------------------
+_PARSE_SYSTEM = (
+    "You turn a user's free-text note into ONE task for a task manager. "
+    "title: short imperative phrase (max ~80 chars), no dates/priority words "
+    "unless essential. description: any remaining useful details (deadline, "
+    "people, links), or null if nothing extra. priority: 'high' if urgent/ASAP/"
+    "important/today/deadline soon, 'low' if someday/optional/no rush, else "
+    "'medium'. Keep the user's language."
+)
+
+
+def parse_task_from_text(text: str) -> schemas.AITaskSuggestion:
+    result = _structured_completion(_PARSE_SYSTEM, text, schemas.AITaskSuggestion)
+    title = " ".join(result.title.split())[:255]
+    if not title:
+        raise AIProviderError("The AI couldn't find a task in that text. Try rephrasing.")
+    description = (result.description or "").strip()[:2000] or None
+    return schemas.AITaskSuggestion(title=title, description=description, priority=result.priority)

@@ -843,7 +843,7 @@
     color: var(--text-secondary);
 }
 
-/* ---------- AI view cards ---------- */
+/* ---------- AI view cards (Phase 3 & 4) ---------- */
 .ai-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -957,4 +957,26 @@
     margin: 6px 0 0 18px;
     color: var(--text-secondary);
     line-height: 1.6;
+}
+
+.ai-quick-add-form { margin-top: 14px; }
+
+.ai-quick-add-form textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 72px;
+    font-family: inherit;
+}
+
+.ai-quick-add-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    gap: 12px;
+}
+
+.ai-hint {
+    font-size: 12px;
+    color: var(--text-secondary);
 }

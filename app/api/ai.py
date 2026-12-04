@@ -42,3 +42,13 @@ def plan_my_day(
     tasks = tasks_crud.list_tasks(db, owner_id=current_user.id)
     plan = ai_service.generate_daily_plan(tasks)
     return schemas.APIResponse(message="Daily plan generated", data=plan)
+
+
+@router.post("/tasks/parse", response_model=schemas.APIResponse[schemas.AITaskSuggestion])
+def parse_task(
+    body: schemas.AITaskParseRequest,
+    current_user: models.User = Depends(get_current_user),
+):
+    """Turns free text into a task draft. Does NOT save it -- the UI lets the user review first."""
+    suggestion = ai_service.parse_task_from_text(body.text)
+    return schemas.APIResponse(message="Task draft generated", data=suggestion)

@@ -303,6 +303,24 @@
                         <div id="ai-plan-result" class="ai-plan-result" style="display: none;"></div>
                     </div>
 
+                    <!-- Phase 4: Quick add from natural language -->
+                    <div class="ai-card" id="ai-quick-add-card">
+                        <div class="ai-card-header">
+                            <div>
+                                <h3>✍️ Quick add with AI</h3>
+                                <p>Describe a task in plain words — AI fills in the title, details and priority for you to review.</p>
+                            </div>
+                        </div>
+                        <form id="ai-quick-add-form" class="ai-quick-add-form">
+                            <textarea id="ai-quick-add-input" class="form-input" rows="3" maxlength="1000"
+                                placeholder="e.g. Urgent: send the internship report to Prof. Sharma by Friday, include the final charts"></textarea>
+                            <div class="ai-quick-add-actions">
+                                <span class="ai-hint">Tip: press Ctrl/⌘ + Enter</span>
+                                <button type="submit" class="btn btn-primary btn-sm" id="ai-quick-add-btn">Create with AI</button>
+                            </div>
+                        </form>
+                    </div>
+
                     <!-- Phase 2 hint -->
                     <div class="ai-card">
                         <div class="ai-card-header">
@@ -466,8 +484,8 @@
                 <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="closeAllModals(); switchView('tasks'); showToast('Click ✨ on any task to break it down', 'info');">
                     <span>🧩 Break down my active tasks</span>
                 </button>
-                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="showToast('Priority analysis complete', 'success'); closeAllModals();">
-                    <span>📊 Analyze my completion velocity</span>
+                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="closeAllModals(); openAIQuickAdd();">
+                    <span>✍️ Add a task from a sentence</span>
                 </button>
             </div>
             <div class="modal-footer">

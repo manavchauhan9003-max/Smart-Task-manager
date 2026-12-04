@@ -301,6 +301,51 @@ function renderDailyPlan(plan) {
 }
 
 // ---------------------------------------------------------------------------
+// Phase 4: Quick add from natural language
+// ---------------------------------------------------------------------------
+function openAIQuickAdd() {
+    switchView("ai");
+    const input = document.getElementById("ai-quick-add-input");
+    if (input) setTimeout(() => input.focus(), 50);
+}
+
+async function runAIQuickAdd(e) {
+    if (e) e.preventDefault();
+    const input = document.getElementById("ai-quick-add-input");
+    const btn = document.getElementById("ai-quick-add-btn");
+    const text = (input?.value || "").trim();
+    if (!text) {
+        showToast("Describe the task first", "error");
+        input?.focus();
+        return;
+    }
+    if (!(await ensureAIEnabled())) return;
+
+    try {
+        if (btn) { btn.disabled = true; btn.textContent = "Thinking..."; }
+        const { data } = await aiPost("/ai/tasks/parse", { text });
+
+        // Let the user review/edit before saving — reuse the normal create modal.
+        openCreateTaskModal();
+        document.getElementById("task-title-input").value = data.title || "";
+        document.getElementById("task-desc-input").value = data.description || "";
+        document.getElementById("task-priority-select").value = data.priority || "medium";
+        document.getElementById("modal-task-title-text").textContent = "New Task (AI draft)";
+        if (input) input.value = "";
+    } catch (err) {
+        console.error("AI quick add error:", err);
+        showToast(err.message || "Could not understand that task", "error");
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Create with AI"; }
+    }
+}
+
+document.getElementById("ai-quick-add-form")?.addEventListener("submit", runAIQuickAdd);
+document.getElementById("ai-quick-add-input")?.addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runAIQuickAdd(e);
+});
+
+// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 loadAIStatus();

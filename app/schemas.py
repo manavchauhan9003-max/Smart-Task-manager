@@ -34,6 +34,24 @@ class DailyPlanResponse(BaseModel):
     tips: List[str] = Field(..., description="0-3 short, practical productivity tips")
 
 
+class AITaskParseRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+
+    @field_validator("text")
+    @classmethod
+    def text_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Text cannot be blank")
+        return value
+
+
+class AITaskSuggestion(BaseModel):
+    title: str = Field(..., description="Short task title, max ~80 characters")
+    description: Optional[str] = Field(None, description="Extra details from the text, or null")
+    priority: Literal["low", "medium", "high"]
+
+
 class APIResponse(BaseModel, Generic[T]):
     success: bool = True
     message: str
