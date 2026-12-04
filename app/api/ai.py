@@ -32,3 +32,13 @@ def breakdown_task(
     task = tasks_crud.get_task_or_404(db, task_id=task_id, owner_id=current_user.id)
     breakdown = ai_service.generate_task_breakdown(task.title, task.description, task.priority)
     return schemas.APIResponse(message="Task breakdown generated", data=breakdown)
+
+
+@router.post("/plan", response_model=schemas.APIResponse[schemas.DailyPlanResponse])
+def plan_my_day(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    tasks = tasks_crud.list_tasks(db, owner_id=current_user.id)
+    plan = ai_service.generate_daily_plan(tasks)
+    return schemas.APIResponse(message="Daily plan generated", data=plan)

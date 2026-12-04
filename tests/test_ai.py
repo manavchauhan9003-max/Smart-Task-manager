@@ -94,3 +94,43 @@ def test_breakdown_other_users_task_is_404(client, auth_headers, make_task, fake
 def test_breakdown_requires_auth(client, make_task):
     task = make_task()
     assert client.post(f"/ai/tasks/{task['id']}/breakdown").status_code == 401
+
+
+# ---------------- Phase 3: plan my day ----------------
+def test_plan_with_no_tasks_skips_ai(client, auth_headers, fake_ai):
+    r = client.post("/ai/plan", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["data"]["focus"] == []
+    assert fake_ai.completions.calls == []
+
+
+def test_plan_filters_hallucinated_ids(client, auth_headers, make_task, fake_ai):
+    a = make_task("Write report", priority="high")
+    b = make_task("Buy groceries", priority="low")
+    fake_ai.completions = FakeCompletions(parsed=schemas.DailyPlanResponse(
+        summary="Busy day.",
+        focus=[
+            schemas.PlanItem(task_id=b["id"], title="wrong title", reason="quick win"),
+            schemas.PlanItem(task_id=99999, title="Invented", reason="nope"),
+            schemas.PlanItem(task_id=a["id"], title="Write report", reason="deadline"),
+            schemas.PlanItem(task_id=a["id"], title="dup", reason="dup"),
+        ],
+        tips=["Batch email", "Batch email", "Take breaks"],
+    ))
+    r = client.post("/ai/plan", headers=auth_headers)
+    assert r.status_code == 200, r.text
+    data = r.json()["data"]
+    assert [i["task_id"] for i in data["focus"]] == [b["id"], a["id"]]
+    assert data["focus"][0]["title"] == "Buy groceries"  # real title, not the AI's
+    assert data["tips"] == ["Batch email", "Take breaks"]
+
+
+def test_plan_excludes_completed_tasks(client, auth_headers, make_task, fake_ai):
+    done = make_task("Done already")
+    client.patch(f"/tasks/{done['id']}/complete", headers=auth_headers)
+    open_t = make_task("Still open")
+    fake_ai.completions = FakeCompletions(parsed=schemas.DailyPlanResponse(
+        summary="s", focus=[schemas.PlanItem(task_id=open_t["id"], title="x", reason="r")], tips=[]))
+    client.post("/ai/plan", headers=auth_headers)
+    sent = fake_ai.completions.calls[0][1]["messages"][1]["content"]
+    assert "Still open" in sent and "Done already" not in sent

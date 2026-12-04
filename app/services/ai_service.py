@@ -224,3 +224,59 @@ def generate_task_breakdown(
     if not subtasks:
         raise AIProviderError("The AI couldn't produce subtasks for this task. Try adding a description.")
     return schemas.TaskBreakdownResponse(subtasks=subtasks)
+
+
+# --------------------------------------------------------------------------
+# Phase 3: Daily plan ("Plan my day")
+# --------------------------------------------------------------------------
+_PLAN_SYSTEM = (
+    "You are a productivity coach inside a task manager. Given the user's open "
+    "tasks (JSON), choose up to 7 to focus on today and order them sensibly: "
+    "high priority and quick wins early, related tasks together. Use ONLY task_id "
+    "values from the input. For each, give one short reason. Then a 1-2 sentence "
+    "summary and up to 3 short practical tips. Write in the same language as the tasks."
+)
+
+
+def generate_daily_plan(tasks: list) -> schemas.DailyPlanResponse:
+    open_tasks = [t for t in tasks if t.status != "completed"]
+    if not open_tasks:
+        return schemas.DailyPlanResponse(
+            summary="You have no open tasks — nothing to plan. Add a task to get started!",
+            focus=[],
+            tips=[],
+        )
+
+    rank = {"high": 0, "medium": 1, "low": 2}
+    open_tasks.sort(key=lambda t: (rank.get(t.priority, 1), -t.id))
+    open_tasks = open_tasks[:50]  # keep the prompt small
+
+    payload = [
+        {
+            "task_id": t.id,
+            "title": t.title,
+            "priority": t.priority,
+            "description": (t.description or "")[:200] or None,
+        }
+        for t in open_tasks
+    ]
+    prompt = "My open tasks:\n" + json.dumps(payload, ensure_ascii=False) + "\n\nPlan my day."
+
+    result = _structured_completion(_PLAN_SYSTEM, prompt, schemas.DailyPlanResponse)
+
+    # Never trust ids from the model: keep only real tasks, use real titles.
+    by_id = {t.id: t for t in open_tasks}
+    focus, seen = [], set()
+    for item in result.focus:
+        task = by_id.get(item.task_id)
+        if task and task.id not in seen:
+            seen.add(task.id)
+            focus.append(schemas.PlanItem(task_id=task.id, title=task.title, reason=item.reason.strip()[:300]))
+    if not focus:
+        raise AIProviderError("The AI couldn't build a plan from your tasks. Please try again.")
+
+    return schemas.DailyPlanResponse(
+        summary=result.summary.strip()[:600],
+        focus=focus[:7],
+        tips=_clean_list(result.tips, limit=3),
+    )

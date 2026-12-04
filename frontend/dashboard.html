@@ -282,7 +282,7 @@
                     </div>
                 </div>
 
-                <!-- VIEW 4: AI Assistant Placeholder View -->
+                <!-- VIEW 4: AI Assistant View -->
                 <div class="view-section" id="view-ai" style="display: none;">
                     <div style="margin-bottom: 20px;">
                         <h1>✨ Ask TaskFlow AI</h1>
@@ -291,23 +291,26 @@
 
                     <div id="ai-status-banner" class="ai-status-banner"><span class="ai-status-dot"></span> Checking AI status…</div>
 
-                    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px;">
-                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--accent);">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                            <h3 style="font-size: 16px; font-weight: 600;">AI Productivity Assistant</h3>
+                    <!-- Phase 3: Plan my day -->
+                    <div class="ai-card" id="ai-plan-card">
+                        <div class="ai-card-header">
+                            <div>
+                                <h3>⚡ Plan my day</h3>
+                                <p>TaskFlow AI looks at your open tasks and suggests what to focus on today, in order.</p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" id="ai-plan-btn" onclick="runDailyPlan()">Generate plan</button>
                         </div>
-                        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
-                            TaskFlow AI analyzes your active tasks, due dates, and priority weighting to generate optimal focus sequences.
-                        </p>
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
-                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
-                                <span>💡 Prioritize high-impact engineering refactor task first.</span>
-                                <button class="btn btn-secondary btn-sm" onclick="showToast('Suggestion applied', 'success')">Apply</button>
+                        <div id="ai-plan-result" class="ai-plan-result" style="display: none;"></div>
+                    </div>
+
+                    <!-- Phase 2 hint -->
+                    <div class="ai-card">
+                        <div class="ai-card-header">
+                            <div>
+                                <h3>🧩 Break down a task</h3>
+                                <p>Click the ✨ button on any task card to split it into smaller, actionable subtasks.</p>
                             </div>
-                            <div style="padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
-                                <span>🧩 Break down multi-step roadmap task into 3 subtasks.</span>
-                                <button class="btn btn-secondary btn-sm" onclick="showToast('AI Breakdown scheduled', 'success')">Break Down</button>
-                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="switchView('tasks')">Go to tasks</button>
                         </div>
                     </div>
                 </div>
@@ -457,10 +460,10 @@
             </div>
             <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">What would you like TaskFlow AI to help you with today?</p>
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="showToast('AI Focus Schedule generated', 'success'); closeAllModals();">
+                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="closeAllModals(); switchView('ai'); runDailyPlan();">
                     <span>⚡ Organize my daily focus sequence</span>
                 </button>
-                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="showToast('Subtasks generated', 'success'); closeAllModals();">
+                <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="closeAllModals(); switchView('tasks'); showToast('Click ✨ on any task to break it down', 'info');">
                     <span>🧩 Break down my active tasks</span>
                 </button>
                 <button class="btn btn-secondary" style="justify-content: flex-start;" onclick="showToast('Priority analysis complete', 'success'); closeAllModals();">

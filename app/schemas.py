@@ -22,6 +22,18 @@ class TaskBreakdownResponse(BaseModel):
     )
 
 
+class PlanItem(BaseModel):
+    task_id: int = Field(..., description="id of one of the user's existing tasks")
+    title: str
+    reason: str = Field(..., description="One short sentence: why this task is at this position")
+
+
+class DailyPlanResponse(BaseModel):
+    summary: str = Field(..., description="1-2 sentence overview of the day")
+    focus: List[PlanItem] = Field(..., description="Tasks to do today, in recommended order (max 7)")
+    tips: List[str] = Field(..., description="0-3 short, practical productivity tips")
+
+
 class APIResponse(BaseModel, Generic[T]):
     success: bool = True
     message: str

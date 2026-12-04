@@ -244,6 +244,63 @@ async function createTask({ title, description, priority }) {
 }
 
 // ---------------------------------------------------------------------------
+// Phase 3: Plan my day
+// ---------------------------------------------------------------------------
+let aiPlanRunning = false;
+
+async function runDailyPlan() {
+    if (aiPlanRunning) return;
+    if (!(await ensureAIEnabled())) return;
+
+    const btn = document.getElementById("ai-plan-btn");
+    const box = document.getElementById("ai-plan-result");
+    aiPlanRunning = true;
+    if (btn) { btn.disabled = true; btn.textContent = "Planning..."; }
+    if (box) {
+        box.style.display = "block";
+        box.innerHTML = `<div class="ai-inline-loading"><div class="ai-spinner"></div><span>Looking at your tasks…</span></div>`;
+    }
+
+    try {
+        const { data } = await aiPost("/ai/plan");
+        renderDailyPlan(data);
+    } catch (err) {
+        console.error("AI plan error:", err);
+        if (box) box.innerHTML = `<div class="ai-empty-state"><p>${escapeTaskHtml(err.message || "Could not generate a plan")}</p></div>`;
+        showToast(err.message || "Could not generate a plan", "error");
+    } finally {
+        aiPlanRunning = false;
+        if (btn) { btn.disabled = false; btn.textContent = "Regenerate plan"; }
+    }
+}
+
+function renderDailyPlan(plan) {
+    const box = document.getElementById("ai-plan-result");
+    if (!box || !plan) return;
+
+    const items = (plan.focus || []).map((item, i) => `
+        <li class="ai-plan-item">
+            <span class="ai-plan-num">${i + 1}</span>
+            <div class="ai-plan-body">
+                <div class="ai-plan-title">${escapeTaskHtml(item.title)}</div>
+                <div class="ai-plan-reason">${escapeTaskHtml(item.reason)}</div>
+            </div>
+            <button class="action-btn" title="Break down with AI" onclick="generateTaskBreakdown(${Number(item.task_id)})">✨</button>
+        </li>`).join("");
+
+    const tips = (plan.tips || []).length
+        ? `<div class="ai-plan-tips"><strong>Tips</strong><ul>${plan.tips.map(t => `<li>${escapeTaskHtml(t)}</li>`).join("")}</ul></div>`
+        : "";
+
+    box.innerHTML = `
+        <p class="ai-plan-summary">${escapeTaskHtml(plan.summary || "")}</p>
+        ${items ? `<ol class="ai-plan-list">${items}</ol>` : ""}
+        ${tips}
+    `;
+    box.style.display = "block";
+}
+
+// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 loadAIStatus();
