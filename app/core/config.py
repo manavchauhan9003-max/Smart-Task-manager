@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     # constructed at all -- the app can start normally either way.
     OPENAI_API_KEY: Optional[str] = None
     AI_MODEL: str = "gpt-4o-mini"
+    # Optional: point the OpenAI SDK at any OpenAI-compatible API
+    # (e.g. Groq, OpenRouter, Together, a local Ollama server).
+    # Leave unset to use api.openai.com.
+    OPENAI_BASE_URL: Optional[str] = None
+    AI_TIMEOUT_SECONDS: float = 30.0
 
     model_config = SettingsConfigDict(
         env_file=".env",

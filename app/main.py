@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 import datetime
 from fastapi import FastAPI, Request
@@ -93,7 +94,10 @@ def handle_validation_error(request: Request, exc: RequestValidationError):
         content={
             "success": False,
             "message": message,
-            "error": {"code": "VALIDATION_ERROR", "fields": exc.errors()},
+            # default=str: pydantic puts raw exception objects (e.g. ValueError) in
+            # "ctx", which are not JSON serializable and used to turn every
+            # custom-validator 422 into a 500.
+            "error": {"code": "VALIDATION_ERROR", "fields": json.loads(json.dumps(exc.errors(), default=str))},
         },
     )
 
@@ -132,32 +136,27 @@ def health_check():
     }
 
 
-# Add this handler alongside your existing TaskNotFoundError /
-# EmailAlreadyRegisteredError / InvalidCredentialsError handlers:
- 
 @app.exception_handler(AIServiceError)
 def handle_ai_service_error(request: Request, exc: AIServiceError):
-    # 502 Bad Gateway, not 500 -- this is the correct, meaningful distinction:
-    # 500 says "our own code has a bug." 502 says "we're fine, but an
-    # external service we depend on failed." The AI provider is exactly
-    # that kind of external dependency (Step 1's request-flow diagram).
-    logger.error(f"AI service error: {exc}")
+    # Each AIServiceError subclass carries its own status code + error code:
+    #   503 AI_NOT_CONFIGURED  -> OPENAI_API_KEY missing
+    #   429 AI_RATE_LIMITED    -> provider quota / rate limit
+    #   502 AI_PROVIDER_ERROR  -> provider failed / bad key / bad model
+    # exc.message is always user-safe (never contains the API key).
+    logger.error(f"AI service error [{exc.code}]: {exc.message}")
     return JSONResponse(
-        status_code=502,
+        status_code=exc.status_code,
         content={
             "success": False,
-            "message": "The AI service is currently unavailable. Please try again.",
-            "error": {"code": "AI_SERVICE_ERROR"},
+            "message": exc.message,
+            "error": {"code": exc.code},
         },
     )
- 
- 
-# Add this alongside your existing app.include_router(auth.router) /
-# app.include_router(tasks.router) calls:
-app.include_router(ai_router.router)
+
 
 app.include_router(auth.router)
 app.include_router(tasks.router)
+app.include_router(ai_router.router)
 
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
